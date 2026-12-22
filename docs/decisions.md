@@ -1,0 +1,17 @@
+# Technical decisions
+
+1. **Black window instead of turning the display off.** On devices with Modern Standby `SC_MONITORPOWER` can start standby. Pixelwright changes neither power plan nor brightness, so nothing is left behind if it crashes.
+2. **Pure state machine** (`ProtectionMachine`). It knows no clock and no Win32: every call gets the current time and returns effects. One timer runs until the next due moment.
+3. **While something is dark only real input counts**, not `GetLastInputInfo`. Otherwise a mouse on a wobbling desk would wake the display. Movements that do not get 12 pixels far within 0.7 s are ignored.
+4. **Black takes the focus and uses input hooks.** Windows refuses the focus while somebody types elsewhere, and hooks see nothing while a program running as administrator is in front. Together they cover both cases, except when both happen at once. The hooks exist only while the display is black and until the key that woke it is released. A release of a key pressed before the display turned black is passed on, otherwise it would stay down. Keys are never stored or logged.
+5. **Dimmed is click-through.** Input reaches the program below, raw input tells Pixelwright about it. A check once a second covers input that stays invisible; it runs only while dimmed.
+6. **Emergency exit** (`Rescue`). While black, a second thread checks once a second that the program answers and that no input goes unnoticed. Otherwise it ends the process, and Windows removes the windows and hooks. A copy that ran for more than 10 minutes is started again. `Pixelwright.exe --kill` does the same by hand.
+7. **Windows above the black one** are noticed through window events and covered again. Notifications: Windows holds them back while a window fills the screen; both a normal one and a reminder stayed invisible in the test.
+8. **Motion is measured in a short-lived second process** (`--probe`), so the agent never loads Direct3D. It takes seven coarse brightness samples in three seconds, copies only changed areas, and compares cells of 64 x 64 pixels. Changed areas reported by Windows are not enough: many programs redraw the whole window for a blinking cursor.
+9. **Little motion** (talking head, scrolling text) counts as video only if a program also keeps the display on. Scrolling text alone does not prevent protection.
+10. **Keeping the display on delays protection of a still picture** by at most 30 minutes (adjustable), measured from the last input or motion. Known limit: a copy-protected video whose picture cannot be read is covered after that time.
+11. **All protected displays share one state.** A video on one of them keeps the others on as well.
+12. **Displays are recognised by model and serial number** from their EDID, so another port or dock does not matter. Windows does not reliably tell whether a display is an OLED, so only built-in ones are preselected and the user is asked about the rest.
+13. **The taskbar shade** lies above the taskbar until the taskbar is activated; then it is shown again after the delay. A look at the pointer position every 200 ms is cheaper than receiving every mouse movement. With a resting mouse only one look in five examines windows. Programs in full screen are never covered.
+14. **Settings types use `set`, not `init`**, because the JSON source generator resets missing `init` properties to false or 0.
+15. **`PIXELWRIGHT_DATA`** gives a test copy its own folder and names, so it can run next to a copy in use.

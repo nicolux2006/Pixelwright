@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
+using Pixelwright.Core;
 using Pixelwright.Core.Protection;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -90,7 +91,10 @@ static unsafe class MotionProbe
         readonly ID3D11Texture2D* _copy;
         readonly int _width, _height, _threshold;
         readonly MotionAnalyzer _analyzer;
+        bool _copied;
         byte[] _metadata = new byte[4096];
+        /// <summary>Only for the diagnosis of test copies.</summary>
+        byte[]? _previous;
 
         public Motion Result => _analyzer.Result;
 
@@ -128,23 +132,28 @@ static unsafe class MotionProbe
             if (result.Value == WaitTimeout) { if (!first) _analyzer.Add(null, _threshold); return; }
             result.ThrowOnFailure();
             // No present time: only the mouse pointer moved.
-            var changed = first || (info.LastPresentTime != 0 && info.AccumulatedFrames > 0);
+            // The very first picture can still be empty; then the next one is the first to compare with.
+            var changed = info.LastPresentTime != 0 && info.AccumulatedFrames > 0;
             if (changed)
             {
                 ID3D11Texture2D* frame;
                 var id = ID3D11Texture2D.IID_Guid;
                 resource->QueryInterface(&id, (void**)&frame).ThrowOnFailure();
-                if (first || Changed(info) is not { } area) _context->CopyResource((ID3D11Resource*)_copy, (ID3D11Resource*)frame);
+                if (!_copied || Changed(info) is not { } area) _context->CopyResource((ID3D11Resource*)_copy, (ID3D11Resource*)frame);
                 else if (!area.IsEmpty)
                 {
                     var box = new D3D11_BOX { left = (uint)area.Left, top = (uint)area.Top, right = (uint)area.Right, bottom = (uint)area.Bottom, back = 1 };
                     _context->CopySubresourceRegion((ID3D11Resource*)_copy, 0, box.left, box.top, 0, (ID3D11Resource*)frame, 0, &box);
                 }
                 frame->Release();
+                _copied = true;
             }
             resource->Release();
             _duplication->ReleaseFrame();
-            _analyzer.Add(changed ? Read() : null, _threshold);
+            var samples = changed ? Read() : null;
+            if (InstanceName.DataFolder is not null) Log.Write($"probe: frames {info.AccumulatedFrames}, present {info.LastPresentTime != 0}, metadata {info.TotalMetadataBufferSize}, samples changed {(samples is null || _previous is null ? 0 : samples.Zip(_previous).Count(v => Math.Abs(v.First - v.Second) >= _threshold))}");
+            _previous = samples ?? _previous;
+            _analyzer.Add(samples, _threshold);
         }
 
         /// <summary>Smallest area around everything that changed, or null if unknown.</summary>
