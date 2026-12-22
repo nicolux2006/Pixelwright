@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="src/Pixelwright.Agent/Pixelwright.Agent.csproj" />
   <Project Path="src/Pixelwright.Core/Pixelwright.Core.csproj" />
+  <Project Path="src/Pixelwright.Settings/Pixelwright.Settings.csproj" />
   <Project Path="tests/Pixelwright.Core.Tests/Pixelwright.Core.Tests.csproj" />
 </Solution>

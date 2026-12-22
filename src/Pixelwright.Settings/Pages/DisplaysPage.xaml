@@ -1,0 +1,12 @@
+<UserControl x:Class="Pixelwright.Settings.Pages.DisplaysPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="using:Pixelwright.Settings" xmlns:c="using:CommunityToolkit.WinUI.Controls">
+    <StackPanel Style="{StaticResource PageStack}">
+        <TextBlock Text="{x:Bind l:S.Displays}" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="{x:Bind l:S.DisplaysHint}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,0,0,12" />
+        <l:DisplayList x:Name="List" ShowAll="True" />
+        <Border Height="8" />
+        <c:SettingsCard Header="{x:Bind l:S.Identify}" Description="{x:Bind l:S.IdentifyHint}">
+            <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7B5;" /></c:SettingsCard.HeaderIcon>
+            <Button Content="{x:Bind l:S.Show}" Click="OnIdentify" AutomationProperties.Name="{x:Bind l:S.Identify}" />
+        </c:SettingsCard>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,81 @@
+<UserControl x:Class="Pixelwright.Settings.SetupView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="using:Pixelwright.Settings" xmlns:c="using:CommunityToolkit.WinUI.Controls">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer x:Name="Scroller">
+            <Grid>
+            <Grid x:Name="Steps" MaxWidth="720" Padding="36,16,36,24">
+                <StackPanel Spacing="16">
+                <Image Source="ms-appx:///icon-256.png" Width="96" Height="96" HorizontalAlignment="Left" AutomationProperties.AccessibilityView="Raw" />
+                <TextBlock Text="{x:Bind l:S.WelcomeTitle}" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="{x:Bind l:S.WelcomeText}" TextWrapping="Wrap" />
+                <StackPanel Spacing="16" Padding="20" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions><FontIcon Glyph="&#xE9F5;" VerticalAlignment="Top" Margin="0,2,0,0" AutomationProperties.AccessibilityView="Raw" /><TextBlock Grid.Column="1" Text="{x:Bind l:S.WelcomeWork}" TextWrapping="Wrap" /></Grid>
+                <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions><FontIcon Glyph="&#xE765;" VerticalAlignment="Top" Margin="0,2,0,0" AutomationProperties.AccessibilityView="Raw" /><TextBlock Grid.Column="1" Text="{x:Bind l:S.WelcomeWake}" TextWrapping="Wrap" /></Grid>
+                <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions><FontIcon Glyph="&#xE72E;" VerticalAlignment="Top" Margin="0,2,0,0" AutomationProperties.AccessibilityView="Raw" /><TextBlock Grid.Column="1" Text="{x:Bind l:S.WelcomeLocal}" TextWrapping="Wrap" /></Grid>
+                </StackPanel>
+                <TextBlock Text="{x:Bind l:S.Honest}" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                <TextBlock Text="{x:Bind l:S.DisplaysTitle}" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="{x:Bind l:S.DisplaysHint}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,0,0,12" />
+                <l:DisplayList x:Name="Displays" />
+                <Button Content="{x:Bind l:S.Identify}" Click="OnIdentify" Margin="0,8,0,0" />
+                <InfoBar x:Name="BuiltInBar" IsClosable="False" Severity="Informational" Message="{x:Bind l:S.BuiltInMissing}" Margin="0,12,0,0" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                <TextBlock Text="{x:Bind l:S.ProtectionTitle}" Style="{StaticResource PageTitle}" />
+                <c:SettingsCard Header="{x:Bind l:S.DimAfter}">
+                <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE706;" /></c:SettingsCard.HeaderIcon>
+                <ComboBox x:Name="DimAfter" MinWidth="160" AutomationProperties.Name="{x:Bind l:S.DimAfter}" />
+                </c:SettingsCard>
+                <c:SettingsCard Header="{x:Bind l:S.BlackAfter}" Description="{x:Bind l:S.BlackEnabledHint}">
+                <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE708;" /></c:SettingsCard.HeaderIcon>
+                <ComboBox x:Name="BlackAfter" MinWidth="160" AutomationProperties.Name="{x:Bind l:S.BlackAfter}" />
+                </c:SettingsCard>
+                <c:SettingsCard Header="{x:Bind l:S.TaskbarEnabled}" Description="{x:Bind l:S.TaskbarEnabledHint}">
+                <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE90E;" /></c:SettingsCard.HeaderIcon>
+                <ToggleSwitch OnContent="{x:Bind l:S.OnLabel}" OffContent="{x:Bind l:S.OffLabel}" x:Name="TaskbarEnabled" />
+                </c:SettingsCard>
+                <InfoBar IsOpen="True" IsClosable="False" Severity="Warning" Message="{x:Bind l:S.NotLocked}" Margin="0,8,0,8" />
+                <c:SettingsCard x:Name="PreviewCard" Header="{x:Bind l:S.Preview}" Description="{x:Bind l:S.PreviewHint}">
+                <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE768;" /></c:SettingsCard.HeaderIcon>
+                <Button Content="{x:Bind l:S.Show}" Click="OnPreview" x:Name="PreviewButton" AutomationProperties.Name="{x:Bind l:S.Preview}" />
+                </c:SettingsCard>
+                </StackPanel>
+                <StackPanel Spacing="4">
+                <TextBlock Text="{x:Bind l:S.BackgroundTitle}" Style="{StaticResource PageTitle}" />
+                <c:SettingsCard Header="{x:Bind l:S.Autostart}" Description="{x:Bind l:S.AutostartHint}">
+                <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7E8;" /></c:SettingsCard.HeaderIcon>
+                <ToggleSwitch OnContent="{x:Bind l:S.OnLabel}" OffContent="{x:Bind l:S.OffLabel}" x:Name="Autostart" />
+                </c:SettingsCard>
+                <c:SettingsCard Header="{x:Bind l:S.AutoUpdate}" Description="{x:Bind l:S.AutoUpdateHint}">
+                <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE895;" /></c:SettingsCard.HeaderIcon>
+                <ToggleSwitch OnContent="{x:Bind l:S.OnLabel}" OffContent="{x:Bind l:S.OffLabel}" x:Name="AutoUpdate" />
+                </c:SettingsCard>
+                </StackPanel>
+                <StackPanel Spacing="16">
+                <TextBlock Text="{x:Bind l:S.DoneTitle}" Style="{StaticResource PageTitle}" />
+                <StackPanel x:Name="Summary" Spacing="8" Padding="20" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <TextBlock Text="{x:Bind l:S.DoneTray}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind l:S.DoneLater}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+            </Grid>
+        </ScrollViewer>
+        <Grid Grid.Row="1" Padding="36,16" ColumnSpacing="8" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="SkipButton" Content="{x:Bind l:S.Skip}" Click="OnSkip" />
+            <TextBlock x:Name="StepText" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Button x:Name="BackButton" Grid.Column="2" Content="{x:Bind l:S.Back}" MinWidth="96" Click="OnBack" />
+            <Button x:Name="NextButton" Grid.Column="3" MinWidth="96" Style="{StaticResource AccentButtonStyle}" Click="OnNext" />
+        </Grid>
+    </Grid>
+</UserControl>

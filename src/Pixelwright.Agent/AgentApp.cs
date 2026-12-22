@@ -43,6 +43,7 @@ sealed unsafe class AgentApp
     readonly InputGuard _guard;
     readonly Rescue _rescue;
     readonly TaskbarShade _taskbar;
+    readonly NumberSigns _signs;
     readonly AppSettings _settings;
     readonly uint _taskbarCreated = PInvoke.RegisterWindowMessage("TaskbarCreated");
     List<Display> _displays = [];
@@ -71,6 +72,7 @@ sealed unsafe class AgentApp
         _guard = new InputGuard(_window.Handle, () => _window.Post(() => Wake("input")));
         _rescue = new Rescue(_window.Handle, _guard, () => _window.Post(() => Wake("rescue")));
         _taskbar = new TaskbarShade(_window.Handle);
+        _signs = new NumberSigns(_window.Handle);
         OverlayWindow.InputReceived = _guard.OnWindowInput;
     }
 
@@ -348,6 +350,7 @@ sealed unsafe class AgentApp
             case InputGuard.SafetyTimer: _guard.OnSafetyTimer(); break;
             case InputGuard.DrainTimer: _guard.Unhook(); break;
             case TaskbarShade.Timer: _taskbar.OnTimer(); break;
+            case NumberSigns.Timer: _signs.Hide(); break;
         }
     }
 
@@ -532,6 +535,7 @@ sealed unsafe class AgentApp
                 _settings.Displays.RemoveAll(d => d.Id == r.Id);
                 SaveSettings();
                 break;
+            case PipeCommand.IdentifyDisplays: _signs.Show(_displays); break;
             case PipeCommand.SetExceptions when r.Programs is { } programs:
                 _settings.Exceptions = programs;
                 _settings.Normalize();

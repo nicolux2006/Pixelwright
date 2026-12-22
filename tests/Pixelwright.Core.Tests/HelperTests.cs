@@ -153,3 +153,25 @@ public sealed class SettingsTests : IDisposable
         Assert.False(s.IsProtected("x", builtIn: false));
     }
 }
+
+public class BusyFileTests
+{
+    [Fact]
+    public void Saving_waits_for_a_program_that_reads_the_file()
+    {
+        var folder = Directory.CreateTempSubdirectory("pixelwright-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "settings.json");
+            var store = new SettingsStore(path);
+            store.Save(new() { Enabled = true });
+            var reader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var release = new Thread(() => { Thread.Sleep(60); reader.Dispose(); });
+            release.Start();
+            store.Save(new() { Enabled = false });
+            release.Join();
+            Assert.False(store.Load().Enabled);
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+}

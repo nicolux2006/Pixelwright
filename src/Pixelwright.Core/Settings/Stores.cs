@@ -5,6 +5,8 @@ namespace Pixelwright.Core.Settings;
 
 static class AtomicJson
 {
+    const int Attempts = 10, RetryMs = 25;
+
     public static void Write<T>(string path, T value, JsonTypeInfo<T> type)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -14,7 +16,12 @@ static class AtomicJson
             JsonSerializer.Serialize(stream, value, type);
             stream.Flush(flushToDisk: true);
         }
-        File.Move(temp, path, overwrite: true);
+        for (var attempt = 1; ; attempt++)
+        {
+            try { File.Move(temp, path, overwrite: true); return; }
+            // Another program, for example a virus scanner, is reading the old file.
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && attempt < Attempts) { Thread.Sleep(RetryMs); }
+        }
     }
 
     /// <summary>Null if missing or unreadable; unreadable files are kept next to the original.</summary>

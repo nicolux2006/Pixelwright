@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Pixelwright.Settings</AssemblyName>
+    <RootNamespace>Pixelwright.Settings</RootNamespace>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <PlatformTarget Condition="'$(RuntimeIdentifier)' == 'win-arm64'">arm64</PlatformTarget>
+    <PlatformTarget Condition="'$(RuntimeIdentifier)' != 'win-arm64'">x64</PlatformTarget>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <PublishAot>true</PublishAot>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>en;de</SatelliteResourceLanguages>
+    <ApplicationIcon>../../assets/generated/app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.3.261208" />
+    <!-- Not used, but large. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.AI" Version="2.7.2" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.ML" Version="2.7.2" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Search" Version="2.7.2" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="2.7.2" ExcludeAssets="all" />
+    <ProjectReference Include="../Pixelwright.Core/Pixelwright.Core.csproj" />
+    <Content Include="../../assets/generated/app.ico" Link="app.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../assets/generated/icon-256.png" Link="icon-256.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The Windows App SDK ships machine learning libraries (43 MB) that nothing here loads. -->
+  <Target Name="RemoveUnusedLibraries" AfterTargets="Publish">
+    <ItemGroup>
+      <Unused Include="$(PublishDir)onnxruntime*.dll;$(PublishDir)DirectML*.dll;$(PublishDir)Microsoft.Windows.AI.*;$(PublishDir)*.winmd" />
+    </ItemGroup>
+    <Delete Files="@(Unused)" />
+  </Target>
+</Project>

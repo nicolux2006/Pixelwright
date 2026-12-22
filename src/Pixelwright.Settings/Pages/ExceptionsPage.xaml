@@ -1,0 +1,21 @@
+<UserControl x:Class="Pixelwright.Settings.Pages.ExceptionsPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="using:Pixelwright.Settings" xmlns:c="using:CommunityToolkit.WinUI.Controls">
+    <StackPanel Style="{StaticResource PageStack}">
+        <TextBlock Text="{x:Bind l:S.Exceptions}" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="{x:Bind l:S.ExceptionsHint}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,0,0,12" />
+        <!-- Not a card: this row must fit into a narrow window as well. -->
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <AutoSuggestBox x:Name="Program" PlaceholderText="{x:Bind l:S.AddProgramHint}" AutomationProperties.Name="{x:Bind l:S.AddProgram}" GotFocus="OnProgramFocus" TextChanged="OnProgramText" QuerySubmitted="OnProgramSubmitted" />
+            <Button Grid.Column="1" Content="{x:Bind l:S.Add}" Click="OnAdd" />
+            <Button Grid.Column="2" Content="{x:Bind l:S.Browse}" Click="OnBrowse" />
+        </Grid>
+        <InfoBar x:Name="InvalidBar" Severity="Warning" Message="{x:Bind l:S.InvalidProgram}" />
+        <Border Height="8" />
+        <TextBlock x:Name="Empty" Text="{x:Bind l:S.NoExceptions}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <StackPanel x:Name="List" Spacing="4" />
+    </StackPanel>
+</UserControl>
