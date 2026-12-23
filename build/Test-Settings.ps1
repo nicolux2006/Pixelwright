@@ -174,8 +174,12 @@ try {
     $script:root.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
     Assert (Until { -not (Get-Settings) } 5) 'the settings program ends with its window'
     $agents = @(Get-Process Pixelwright -ErrorAction Ignore | Where-Object Path -eq $Exe).Count
-    $ms = Open-Window
-    Assert ($ms -lt 1000) "usable after $ms ms (agent running)"
+    # One measurement varies too much with whatever else the computer does.
+    $times = foreach ($i in 1..5) {
+        if ($i -gt 1) { $script:root.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); [void](Until { -not (Get-Settings) } 5) }
+        Open-Window
+    }
+    Assert (($times | Sort-Object)[2] -lt 1000) "usable in less than a second, median of: $times ms (agent running)"
     Assert (@(Get-Process Pixelwright | Where-Object Path -eq $Exe).Count -eq $agents) 'no second agent'
     Assert (Until { Find 'BlackButton' }) 'the finished setup does not come back'
 }
