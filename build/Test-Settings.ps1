@@ -35,8 +35,7 @@ New-Item -ItemType Directory -Force $Pictures | Out-Null
 $data = Join-Path ([IO.Path]::GetTempPath()) "pixelwright-ui-$PID"
 New-Item -ItemType Directory $data | Out-Null
 $env:PIXELWRIGHT_DATA = $data
-# Without automatic updates the test never uses the internet by itself.
-@{ language = $Language; theme = $Theme; autoUpdate = $false } | ConvertTo-Json | Set-Content "$data\settings.json"
+@{ language = $Language; theme = $Theme } | ConvertTo-Json | Set-Content "$data\settings.json"
 $script:failed = 0
 function Assert($ok, $what) { if ($ok) { "  ok    $what" } else { "  FAIL  $what"; $script:failed++ } }
 function Until([scriptblock]$check, $seconds = 4) {
@@ -100,6 +99,8 @@ try {
     Assert (-not (Read-Settings).setupDone) 'nothing is protected before the end'
     Press (Find 'NextButton')
     Assert (Until { (Read-Settings).setupDone }) 'setup finishes'
+    $now = Read-Settings
+    Assert ($now.autoUpdate -and $now.notifications -and (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').'Pixelwright.Test') 'updates, notifications and autostart are on by default'
     [void](Until { Find 'BlackButton' })
 
     'Pages'
