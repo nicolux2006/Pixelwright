@@ -30,7 +30,6 @@ public sealed partial class ShellView : UserControl, IStateView
             "exceptions" => new ExceptionsPage(),
             "tips" => new TipsPage(),
             "general" => new GeneralPage(),
-            "updates" => new UpdatesPage(),
             "info" => new InfoPage(),
             _ => new OverviewPage(),
         };

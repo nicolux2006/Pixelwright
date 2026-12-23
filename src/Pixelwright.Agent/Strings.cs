@@ -25,6 +25,8 @@ static class Strings
     public static string SettingsMissing => T("The settings window is missing. Please install Pixelwright again.", "Das Einstellungsfenster fehlt. Bitte installiere Pixelwright neu.");
     public static string SetupPending => T("Setup not finished yet", "Einrichtung noch nicht abgeschlossen");
     public static string NewDisplay(string name) => T($"New display: {name}. If it is an OLED, click here to protect it.", $"Neuer Bildschirm: {name}. Ist es ein OLED, klicke hier, um ihn zu schützen.");
+    public static string UpdateReady(string version) => T($"Version {version} is ready. Click here to install it; Windows will ask for an administrator.", $"Version {version} ist bereit. Klicke hier, um sie zu installieren. Windows fragt dabei nach Administratorrechten.");
+    public static string UpdateOtherUser => T("The update has to wait: Pixelwright is running for another user who is signed in. Sign that user out first.", "Das Update muss warten: Pixelwright läuft noch bei einem anderen angemeldeten Benutzer. Melde ihn zuerst ab.");
     public static string HotkeyTaken => T("The hotkey is already used by another program.", "Das Tastenkürzel wird schon von einem anderen Programm verwendet.");
     public static string Status(Obstacle obstacle, string? detail) => obstacle switch
     {

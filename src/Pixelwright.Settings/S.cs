@@ -23,7 +23,6 @@ public static class S
     public static string Exceptions => T("Exceptions", "Ausnahmen");
     public static string Tips => T("Recommendations", "Empfehlungen");
     public static string General => T("General", "Allgemein");
-    public static string Updates => "Updates";
     public static string Info => T("About", "Info");
 
     // Overview
@@ -60,7 +59,6 @@ public static class S
         (false, true) => T($"Without input: black after {Duration(o.BlackSeconds)}.", $"Ohne Eingabe: nach {Duration(o.BlackSeconds)} schwarz."),
         _ => T("Dimming and black are both turned off.", "Abdunkeln und Schwarzschalten sind beide ausgeschaltet."),
     };
-    public static string MainSwitch => T("Protect displays", "Bildschirme schützen");
     public static string BlackNow => T("Turn black now", "Jetzt schwarz schalten");
     public static string BlackNowHint => T("Any key or mouse movement brings the picture back.", "Jede Taste oder Mausbewegung holt das Bild zurück.");
     public static string BlackNowButton => T("Turn black", "Schwarz schalten");
@@ -189,7 +187,30 @@ public static class S
     public static string Language => T("Language", "Sprache");
     public static string LanguageWindows => T("Same as Windows", "Wie Windows");
 
-    // Updates and about
+    public static string Theme => T("Appearance", "Design");
+    public static string ThemeHint => T("Settings window and menu", "Einstellungsfenster und Menü");
+    public static string ThemeLight => T("Light", "Hell");
+    public static string ThemeDark => T("Dark", "Dunkel");
+    public static string AutoUpdateShort => T("Update automatically", "Automatisch aktualisieren");
+
+    // About
+    public static string UpdateTitle => T("Check for updates", "Nach Updates suchen");
+    public static string UpdateState(PipeState s) => s.Update switch
+    {
+        UpdatePhase.Checking => T("Checking and downloading…", "Wird gesucht und heruntergeladen…"),
+        UpdatePhase.UpToDate => T("Pixelwright is up to date", "Pixelwright ist aktuell"),
+        UpdatePhase.Ready => T($"Version {s.UpdateVersion} is ready to install. Pixelwright restarts for this.", $"Version {s.UpdateVersion} ist bereit zur Installation. Pixelwright startet dafür neu."),
+        UpdatePhase.Installing => T($"Installing version {s.UpdateVersion}…", $"Version {s.UpdateVersion} wird installiert…"),
+        UpdatePhase.RolledBack => T($"Version {s.UpdateVersion} did not start. The previous version was restored.", $"Version {s.UpdateVersion} ließ sich nicht starten. Die vorige Version wurde wiederhergestellt."),
+        UpdatePhase.OtherUser => T("Pixelwright is running for another user who is signed in. Sign that user out and try again.", "Pixelwright läuft noch bei einem anderen angemeldeten Benutzer. Melde ihn ab und versuche es erneut."),
+        UpdatePhase.Failed => T("That did not work. Details are in the log.", "Das hat nicht geklappt. Details stehen im Protokoll."),
+        _ => T("Asks GitHub for a new version", "Fragt bei GitHub nach einer neuen Version"),
+    };
+    public static string AutoUpdateForAll => T("Asks GitHub once a day for a new version. Pixelwright is installed for all users, so Windows asks for an administrator before every installation.",
+        "Fragt einmal am Tag bei GitHub nach einer neuen Version. Pixelwright ist für alle Benutzer installiert, deshalb fragt Windows vor jeder Installation nach Administratorrechten.");
+    public static string CheckNow => T("Check now", "Jetzt suchen");
+    public static string InstallNow => T("Install now", "Jetzt installieren");
+    public static string TryAgain => T("Try again", "Erneut versuchen");
     public static string AutoUpdate => T("Download and install updates automatically", "Updates automatisch herunterladen und installieren");
     public static string AutoUpdateHint => T("Asks GitHub once a day for a new version. This is the only time Pixelwright uses the internet by itself.",
         "Fragt einmal am Tag bei GitHub nach einer neuen Version. Nur dafür geht Pixelwright von selbst ins Internet.");

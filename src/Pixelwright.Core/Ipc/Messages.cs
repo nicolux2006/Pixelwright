@@ -6,7 +6,7 @@ namespace Pixelwright.Core.Ipc;
 
 public enum PipeCommand
 {
-    SetOptions, SetGeneral, SetEnabled, SetAutostart, SetHotkey, ProtectDisplay, ForgetDisplay, IdentifyDisplays, SetExceptions,
+    SetOptions, SetGeneral, SetAutostart, SetHotkey, ProtectDisplay, ForgetDisplay, IdentifyDisplays, SetExceptions,
     BlackNow, Preview, Pause, Unpause, ShowSetup, FinishSetup, CheckUpdate, InstallUpdate, OpenLog,
 }
 
@@ -25,11 +25,11 @@ public sealed record PipeRequest
     public List<string>? Programs { get; set; }
 }
 
-public sealed record GeneralSettings(string? Language, bool Notifications, bool AutoUpdate);
+public sealed record GeneralSettings(string? Language, string? Theme, bool Notifications, bool AutoUpdate);
 
 public sealed record DisplayState(string Id, string Name, bool BuiltIn, bool Protected, bool Connected, int Width, int Height, int Number);
 
-public enum UpdatePhase { Unknown, Checking, UpToDate, Available, Ready, Installing, Failed }
+public enum UpdatePhase { Unknown, Checking, UpToDate, Ready, Installing, Failed, RolledBack, OtherUser }
 
 /// <summary>From the agent to the settings window: always the complete state.</summary>
 public sealed class PipeState
@@ -51,9 +51,10 @@ public sealed class PipeState
     public bool ShowSetup { get; set; }
     public UpdatePhase Update { get; set; }
     public string? UpdateVersion { get; set; }
+    /// <summary>Updates need an administrator.</summary>
+    public bool ForAllUsers { get; set; }
     /// <summary>Counts up when the window should come to the front.</summary>
     public int Activate { get; set; }
-    public bool Portable { get; set; }
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]

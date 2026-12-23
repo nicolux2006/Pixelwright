@@ -19,7 +19,11 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <!-- The Windows SDK projection is not used; leaving it out keeps the binary small. -->
     <CsWinRTEnabled>false</CsWinRTEnabled>
+    <DefineConstants Condition="'$(UpdateTest)' == 'true'">$(DefineConstants);UPDATE_TEST</DefineConstants>
   </PropertyGroup>
+  <ItemGroup Condition="'$(UpdateTest)' == 'true'">
+    <AssemblyMetadata Include="UpdateTestKey" Value="$(UpdateTestKey)" />
+  </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../assets/generated/tray-*.ico" LogicalName="%(Filename)%(Extension)" />
     <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.382" PrivateAssets="all" />

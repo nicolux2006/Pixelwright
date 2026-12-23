@@ -1,9 +1,0 @@
-<UserControl x:Class="Pixelwright.Settings.Pages.UpdatesPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="using:Pixelwright.Settings" xmlns:c="using:CommunityToolkit.WinUI.Controls">
-    <StackPanel Style="{StaticResource PageStack}">
-        <TextBlock Text="{x:Bind l:S.Updates}" Style="{StaticResource PageTitle}" />
-        <c:SettingsCard Header="{x:Bind l:S.AutoUpdate}" Description="{x:Bind l:S.AutoUpdateHint}">
-            <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE895;" /></c:SettingsCard.HeaderIcon>
-            <ToggleSwitch OnContent="{x:Bind l:S.OnLabel}" OffContent="{x:Bind l:S.OffLabel}" x:Name="AutoUpdate" Toggled="OnChanged" />
-        </c:SettingsCard>
-    </StackPanel>
-</UserControl>

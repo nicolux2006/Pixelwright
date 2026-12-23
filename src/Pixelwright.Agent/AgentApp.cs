@@ -8,6 +8,7 @@ using Pixelwright.Core;
 using Pixelwright.Core.Ipc;
 using Pixelwright.Core.Protection;
 using Pixelwright.Core.Settings;
+using Pixelwright.Core.Updates;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.System.Power;
@@ -26,9 +27,10 @@ sealed unsafe class AgentApp
     public static readonly uint OpenSettingsMessage = PInvoke.RegisterWindowMessage("PixelwrightOpenSettings");
 
     const uint TrayMessage = PInvoke.WM_APP + 2, KeySelect = PInvoke.NIN_SELECT + 1, AnyProcess = uint.MaxValue;
-    const nuint ProtectionTimer = 1, DisplayTimer = 2, EvidenceTimer = 3, PreviewTimer = 4;
+    const nuint ProtectionTimer = 1, DisplayTimer = 2, EvidenceTimer = 3, PreviewTimer = 4, UpdateTimer = 5;
     const int HotkeyId = 1;
-    static readonly TimeSpan DisplaySettle = TimeSpan.FromMilliseconds(700), EvidenceInterval = TimeSpan.FromMinutes(1), PreviewStep = TimeSpan.FromSeconds(3);
+    static readonly TimeSpan DisplaySettle = TimeSpan.FromMilliseconds(700), EvidenceInterval = TimeSpan.FromMinutes(1), PreviewStep = TimeSpan.FromSeconds(3),
+        UpdateInterval = TimeSpan.FromDays(1), InstallRetry = TimeSpan.FromMinutes(15);
 
     static AgentApp? _instance;
     readonly StartOptions _start;
@@ -53,6 +55,8 @@ sealed unsafe class AgentApp
     string? _foreground;
     Action _onBalloonClick = () => { };
     int _activate, _previewStep;
+    UpdatePhase _update;
+    Version? _updateVersion, _announced;
     bool _showSetup, _hotkeyTaken, _locked, _onBattery;
 
     public AgentApp(StartOptions start)
@@ -62,7 +66,7 @@ sealed unsafe class AgentApp
         _settings = _store.Load();
         _statistics = _statisticsStore.Load();
         Strings.SetLanguage(_settings.Language);
-        MenuTheme.Apply(null);
+        MenuTheme.Apply(_settings.Theme);
         _window = new MessageWindow(WindowName, OnMessage);
         _tray = new TrayIcon(_window.Handle, TrayMessage);
         _pipe = new SettingsPipe(r => _window.Post(() => OnRequest(r)), () => _window.Post(SendState), () => _window.Post(() => _showSetup = false));
@@ -93,6 +97,10 @@ sealed unsafe class AgentApp
         Apply(_machine.SetTimes(Times, _settings.Protection.LockOnBlack, Clock.Now));
         if (_start.Black && _settings.SetupDone) Apply(_machine.BlackNow(Clock.Now));
         if (!_start.Background) OpenSettings();
+        // Runs only when messages are handled, so it proves more than a started process.
+        _window.Post(Updater.MarkStarted);
+        ReadStoredUpdate();
+        ScheduleUpdate(Updater.FirstCheck);
         MessageWindow.RunLoop();
 
         FinishBlack();
@@ -105,7 +113,7 @@ sealed unsafe class AgentApp
         Log.Write("exit");
     }
 
-    static string Version => typeof(AgentApp).Assembly.GetName().Version!.ToString(3);
+    static string Version => Updater.Current.ToString(3);
 
     // --- state machine
 
@@ -208,7 +216,7 @@ sealed unsafe class AgentApp
 
     void UpdateConditions() => Update(c => c with
     {
-        Enabled = _settings.Enabled && _settings.SetupDone,
+        Enabled = _settings.SetupDone,
         HasDisplay = ProtectedAreas().Count > 0,
         Remote = PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_REMOTESESSION) != 0,
         Locked = _locked,
@@ -305,7 +313,7 @@ sealed unsafe class AgentApp
                 PInvoke.SetTimer(_window.Handle, DisplayTimer, (uint)DisplaySettle.TotalMilliseconds, null);
                 return 0;
             case PInvoke.WM_SETTINGCHANGE:
-                MenuTheme.Apply(null);
+                MenuTheme.Apply(_settings.Theme);
                 ShowStatus();
                 return null;
             case PInvoke.WM_WTSSESSION_CHANGE:
@@ -345,6 +353,10 @@ sealed unsafe class AgentApp
                 break;
             case EvidenceTimer: CheckEvidence(); break;
             case PreviewTimer: NextPreviewStep(); break;
+            case UpdateTimer:
+                PInvoke.KillTimer(_window.Handle, UpdateTimer);
+                OnUpdateTimer();
+                break;
             case Curtain.FadeTimer: _curtain.OnFade(); break;
             case Curtain.RaiseTimer: _curtain.OnRaise(); break;
             case InputGuard.SafetyTimer: _guard.OnSafetyTimer(); break;
@@ -451,6 +463,108 @@ sealed unsafe class AgentApp
         catch (Exception e) { Log.Write($"{what} failed: {e.Message}"); }
     }
 
+    // --- updates
+
+    void ScheduleUpdate(TimeSpan delay)
+    {
+        if (_settings is { SetupDone: true, AutoUpdate: true }) PInvoke.SetTimer(_window.Handle, UpdateTimer, (uint)delay.TotalMilliseconds, null);
+        else PInvoke.KillTimer(_window.Handle, UpdateTimer);
+    }
+
+    void ReadStoredUpdate()
+    {
+        _updateVersion = Updater.Pending();
+        if (_updateVersion is { } version) _update = Updater.HasFailed(version) ? UpdatePhase.RolledBack : UpdatePhase.Ready;
+    }
+
+    void OnUpdateTimer()
+    {
+        if (!_settings.AutoUpdate) return;
+        if (_update == UpdatePhase.Ready && !Updater.ForAllUsers) InstallAtGoodMoment();
+        else CheckForUpdate();
+    }
+
+    void CheckForUpdate()
+    {
+        if (_update is UpdatePhase.Checking or UpdatePhase.Installing) return;
+        _update = UpdatePhase.Checking;
+        ScheduleUpdate(UpdateInterval);
+        Process? process = null;
+        Guard("update check", () => process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, ["--update-check"]) { UseShellExecute = false }));
+        if (process is null) { _update = UpdatePhase.Failed; return; }
+        WhenExited(process, code => CheckFinished((Updater.Result)code));
+    }
+
+    /// <summary>Runs the action with the exit code on this thread.</summary>
+    void WhenExited(Process process, Action<int> action) => new Thread(() =>
+    {
+        process.WaitForExit();
+        var code = process.ExitCode;
+        process.Dispose();
+        _window.Post(() => action(code));
+    }) { IsBackground = true }.Start();
+
+    void CheckFinished(Updater.Result result)
+    {
+        _updateVersion = null;
+        _update = result == Updater.Result.UpToDate ? UpdatePhase.UpToDate : UpdatePhase.Failed;
+        if (result == Updater.Result.Ready) ReadStoredUpdate();
+        Log.Write($"update check: {_update} {_updateVersion?.ToString(3)}");
+        if (_update == UpdatePhase.Ready && _settings.AutoUpdate) InstallAtGoodMoment();
+        ShowStatus();
+    }
+
+    /// <summary>Without asking: not while the settings are open, a video runs or the battery is low.</summary>
+    void InstallAtGoodMoment()
+    {
+        if (Updater.ForAllUsers)
+        {
+            // Windows asks for an administrator, so the user has to start it.
+            if (_announced != _updateVersion) Notify(Strings.UpdateReady(_updateVersion!.ToString(3)), () => Install(showSettings: false));
+            _announced = _updateVersion;
+            ScheduleUpdate(UpdateInterval);
+            return;
+        }
+        ScheduleUpdate(InstallRetry);
+        if (!IsOpen(motion: false)) { Log.Write("update waits for a better moment"); return; }
+        // Nothing moves behind black.
+        if (_machine.Stage == Stage.Black) { Install(showSettings: false); return; }
+        Process? process = null;
+        Guard("looking for a video", () => process = MotionProbe.Start(100, _displays.Select(d => d.Bounds).Distinct(), motion => _window.Post(() =>
+        {
+            // Everything may have changed meanwhile.
+            if (_update == UpdatePhase.Ready && _settings.AutoUpdate && IsOpen(motion != Motion.None)) Install(showSettings: false);
+            else Log.Write("update waits for a better moment");
+        })));
+
+        bool IsOpen(bool motion) => InstallGate.IsOpen(_pipe.Connected || _previewStep != 0, motion || _conditions.Exception is not null, Clock.OnBattery, Clock.BatteryPercent);
+    }
+
+    void Install(bool showSettings)
+    {
+        if (_update is not (UpdatePhase.Ready or UpdatePhase.RolledBack or UpdatePhase.OtherUser) || _updateVersion is null) return;
+        if (Updater.ForAllUsers && RunningAgent.RunsForOtherUser)
+        {
+            _update = UpdatePhase.OtherUser;
+            Log.Write("update: Pixelwright runs for another signed-in user");
+            // From the notification there is no window that would show it.
+            if (!showSettings) Notify(Strings.UpdateOtherUser, OpenSettings);
+            ShowStatus();
+            return;
+        }
+        var process = Updater.Begin(_updateVersion, _machine.Stage == Stage.Black, showSettings);
+        _update = process is null ? UpdatePhase.Failed : UpdatePhase.Installing;
+        ShowStatus();
+        // Normally this program ends long before. Otherwise nothing was changed and it may try again.
+        if (process is not null) WhenExited(process, _ =>
+        {
+            Log.Write("the update did not begin");
+            ReadStoredUpdate();
+            ScheduleUpdate(InstallRetry);
+            ShowStatus();
+        });
+    }
+
     // --- settings window
 
     void OpenSettings()
@@ -488,6 +602,9 @@ sealed unsafe class AgentApp
             TodaySeconds = _statistics.Today(today) + running,
             TotalSeconds = _statistics.TotalSeconds + running,
             HotkeyTaken = _hotkeyTaken,
+            Update = _update,
+            UpdateVersion = _updateVersion?.ToString(3),
+            ForAllUsers = Updater.ForAllUsers,
             ShowSetup = _showSetup || !_settings.SetupDone,
             Activate = _activate,
         });
@@ -510,15 +627,13 @@ sealed unsafe class AgentApp
                 OptionsChanged();
                 break;
             case PipeCommand.SetGeneral when r.General is { } g:
-                (_settings.Language, _settings.Notifications, _settings.AutoUpdate) = (g.Language, g.Notifications, g.AutoUpdate);
+                var autoUpdate = _settings.AutoUpdate;
+                (_settings.Language, _settings.Theme, _settings.Notifications, _settings.AutoUpdate) = (g.Language, g.Theme, g.Notifications, g.AutoUpdate);
                 _settings.Normalize();
+                MenuTheme.Apply(_settings.Theme);
+                if (autoUpdate != _settings.AutoUpdate) ScheduleUpdate(Updater.FirstCheck);
                 Strings.SetLanguage(_settings.Language);
                 SaveSettings();
-                break;
-            case PipeCommand.SetEnabled when r.Flag is { } on:
-                _settings.Enabled = on;
-                SaveSettings();
-                UpdateConditions();
                 break;
             case PipeCommand.SetAutostart when r.Flag is { } on: Autostart.Set(on); break;
             case PipeCommand.SetHotkey:
@@ -553,8 +668,11 @@ sealed unsafe class AgentApp
                 _settings.SetupDone = true;
                 SaveSettings();
                 Log.Write("setup finished");
+                ScheduleUpdate(Updater.FirstCheck);
                 UpdateConditions();
                 break;
+            case PipeCommand.CheckUpdate when _settings.SetupDone: CheckForUpdate(); break;
+            case PipeCommand.InstallUpdate: Install(showSettings: true); break;
             case PipeCommand.OpenLog: Process.Start(new ProcessStartInfo("notepad.exe", [Log.FilePath]) { UseShellExecute = false })?.Dispose(); break;
         }
     }

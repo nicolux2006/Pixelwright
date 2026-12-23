@@ -7,12 +7,12 @@ public sealed class AppSettings
 {
     /// <summary>"de", "en" or null for the Windows language.</summary>
     public string? Language { get; set; }
+    /// <summary>"light", "dark" or null for the Windows setting. Settings window and menu.</summary>
+    public string? Theme { get; set; }
     public bool Notifications { get; set; } = true;
     public bool AutoUpdate { get; set; } = true;
     /// <summary>Until then nothing is protected and nothing is downloaded.</summary>
     public bool SetupDone { get; set; }
-    /// <summary>Main switch.</summary>
-    public bool Enabled { get; set; } = true;
     public ProtectionOptions Protection { get; set; } = new();
     public Hotkey? BlackHotkey { get; set; }
     public List<DisplayChoice> Displays { get; set; } = [];
@@ -22,6 +22,7 @@ public sealed class AppSettings
     public AppSettings Normalize()
     {
         Language = Language is "de" or "en" ? Language : null;
+        Theme = Theme is "light" or "dark" ? Theme : null;
         Protection = (Protection ?? new()).Normalize();
         BlackHotkey = BlackHotkey is { IsValid: true } ? BlackHotkey : null;
         Displays = [.. (Displays ?? []).Where(d => !string.IsNullOrWhiteSpace(d?.Id)).DistinctBy(d => d.Id)];

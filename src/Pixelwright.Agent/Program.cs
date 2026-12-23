@@ -7,6 +7,12 @@ switch (args)
 {
     case ["--probe", var brightness, .. var areas]: return MotionProbe.Run(int.Parse(brightness), areas);
     case ["--inspect", .. var areas]: return ScreenInspector.Run(areas);
+    case ["--update-check"]: return Updater.Check();
+    case ["--update-apply", var target, var version, .. var rest]: return Updater.Apply(target, version, rest.Contains("--black"), rest.Contains("--show"));
+    case ["--update-machine", var version, var folder]: return Updater.PrepareMachine(version, folder);
+    case ["--update-machine-run", var target, var version, var folder]: return Updater.ApplyMachine(target, version, folder);
+    case ["--replace", var uninstaller]: return Updater.ReplaceUserInstall(uninstaller);
+    case ["--quit", "--all-users"]: return RunningAgent.Quit(allUsers: true);
     case ["--quit"]: return RunningAgent.Quit();
     case ["--kill"]: return RunningAgent.Kill();
     case ["--uninstall"]:
@@ -17,6 +23,10 @@ switch (args)
 // Installed by a management tool: services have no desktop.
 using (var self = System.Diagnostics.Process.GetCurrentProcess()) if (self.SessionId == 0) return 5;
 
+#if UPDATE_TEST
+// Marks the version that build/Test-Update.ps1 uses to test going back.
+if (File.Exists(Path.Combine(AppContext.BaseDirectory, "Settings", "broken"))) return 9;
+#endif
 var start = StartOptions.Parse(args);
 using var single = new Mutex(false, RunningAgent.MutexName);
 bool free;

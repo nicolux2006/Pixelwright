@@ -67,6 +67,8 @@ try {
     $form = [Windows.Forms.Form]@{ Text = 'Pixelwright test'; Width = 260; Height = 120; TopMost = $true; KeyPreview = $true }
     $script:keys = @()
     $form.add_KeyDown({ $script:keys += $_.KeyCode.ToString() })
+    # Windows lets only the program that got the last input come to the front.
+    Press 0x87
     $form.Show(); $form.Activate(); Pump 300; [void][Native]::SetForegroundWindow($form.Handle)
     Press 0x86; Pump 200
     Assert ($script:keys -contains 'F23') 'test window receives keys'

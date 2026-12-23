@@ -4,7 +4,7 @@ Test of the settings window and the first setup through Windows UI Automation, w
 folder. Takes a picture of every page. Waits until nobody has used the computer for a while,
 because the window comes to the front and the preview turns the display dark.
 #>
-param([string]$Exe = "$PSScriptRoot/../artifacts/x64/Pixelwright.exe", [string]$Pictures = "$PSScriptRoot/../artifacts/pictures", [string]$Language = 'de', [ValidateSet('Default', 'Light', 'Dark')][string]$Theme = 'Default',
+param([string]$Exe = "$PSScriptRoot/../artifacts/x64/Pixelwright.exe", [string]$Pictures = "$PSScriptRoot/../artifacts/pictures", [string]$Language = 'de', [ValidateSet('', 'light', 'dark')][string]$Theme = '',
     [int]$IdleSeconds = 20, [int]$MaxWaitSeconds = 420)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
@@ -35,8 +35,8 @@ New-Item -ItemType Directory -Force $Pictures | Out-Null
 $data = Join-Path ([IO.Path]::GetTempPath()) "pixelwright-ui-$PID"
 New-Item -ItemType Directory $data | Out-Null
 $env:PIXELWRIGHT_DATA = $data
-$env:PIXELWRIGHT_THEME = $Theme
-@{ language = $Language } | ConvertTo-Json | Set-Content "$data\settings.json"
+# Without automatic updates the test never uses the internet by itself.
+@{ language = $Language; theme = $Theme; autoUpdate = $false } | ConvertTo-Json | Set-Content "$data\settings.json"
 $script:failed = 0
 function Assert($ok, $what) { if ($ok) { "  ok    $what" } else { "  FAIL  $what"; $script:failed++ } }
 function Until([scriptblock]$check, $seconds = 4) {
@@ -100,18 +100,14 @@ try {
     Assert (-not (Read-Settings).setupDone) 'nothing is protected before the end'
     Press (Find 'NextButton')
     Assert (Until { (Read-Settings).setupDone }) 'setup finishes'
-    [void](Until { Find 'Main' })
+    [void](Until { Find 'BlackButton' })
 
     'Pages'
-    foreach ($page in 0..7) {
+    foreach ($page in 0..6) {
         $items = @(Get-Of 'ListItem' | Where-Object { $_.Current.ClassName -match 'NavigationViewItem' })
         $items[$page].GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
         Save-Picture "page$($page + 1)"
         $nameless = @(Get-Nameless); Assert (-not $nameless.Count) "page $($page + 1) ($($items[$page].Current.Name)): everything has a name $nameless"
-        if ($page -eq 0) {
-            Switch-It (Find 'Main'); Assert (Until { (Read-Settings).enabled -eq $false }) 'main switch off'
-            Switch-It (Find 'Main'); Assert (Until { (Read-Settings).enabled }) 'main switch on'
-        }
         if ($page -eq 1) {
             (Find 'DimBrightness').GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern).SetValue(45)
             Assert (Until { (Read-Settings).protection.dimBrightness -eq 45 }) 'slider is saved'
@@ -143,6 +139,23 @@ try {
             Save-Picture 'number' $script:sign
             Assert (Until { [Ui]::FindWindow('PixelwrightNumber', $null) -eq 0 } 6) 'number disappears'
         }
+        if ($page -eq 5) {
+            foreach ($choice in 2, 1) {
+                $box = Find 'ThemeBox'
+                $box.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 300
+                $items = $box.FindAll($T::Descendants, [Windows.Automation.PropertyCondition]::new($A::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem))
+                $items[$choice].GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+                $wanted = ('', 'light', 'dark')[$choice]
+                Assert (Until { (Read-Settings).theme -eq $wanted }) "appearance $wanted is saved"
+                Save-Picture "page6-$wanted"
+            }
+        }
+        if ($page -eq 6) {
+            Press (Find 'Check')
+            Assert (Until { Select-String 'update check: ' "$data\pixelwright.log" -Quiet } 20) 'manual update check answers'
+            "        $((Select-String 'update check' "$data\pixelwright.log" | Select-Object -Last 1).Line)"
+            Save-Picture 'page7-checked'
+        }
         if ($page -eq 3) {
             $edit = @(Get-Of 'Edit')[0]
             $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('C:\Games\Test.exe')
@@ -163,7 +176,7 @@ try {
     $ms = Open-Window
     Assert ($ms -lt 1000) "usable after $ms ms (agent running)"
     Assert (@(Get-Process Pixelwright | Where-Object Path -eq $Exe).Count -eq $agents) 'no second agent'
-    Assert (Until { Find 'Main' }) 'the finished setup does not come back'
+    Assert (Until { Find 'BlackButton' }) 'the finished setup does not come back'
 }
 catch { "  FAIL  $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"; $script:failed++ }
 finally {

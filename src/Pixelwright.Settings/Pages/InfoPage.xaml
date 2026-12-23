@@ -9,6 +9,13 @@
                 <TextBlock Text="{x:Bind l:S.Tagline}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
         </StackPanel>
+        <c:SettingsCard x:Name="UpdateCard" Header="{x:Bind l:S.UpdateTitle}">
+            <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE895;" /></c:SettingsCard.HeaderIcon>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="Install" Style="{StaticResource AccentButtonStyle}" Click="OnInstall" />
+                <Button x:Name="Check" Content="{x:Bind l:S.CheckNow}" Click="OnCheck" />
+            </StackPanel>
+        </c:SettingsCard>
         <c:SettingsCard Header="{x:Bind l:S.ShowSetup}">
             <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE82D;" /></c:SettingsCard.HeaderIcon>
             <Button Content="{x:Bind l:S.Show}" Click="OnSetup" AutomationProperties.Name="{x:Bind l:S.ShowSetup}" />

@@ -119,7 +119,7 @@ public sealed class SettingsTests : IDisposable
         File.WriteAllText(Path, """{"setupDone":true,"protection":{"dimSeconds":60}}""");
         var s = new SettingsStore(Path).Load();
         Assert.Equal(new ProtectionOptions { DimSeconds = 60 }, s.Protection);
-        Assert.True(s.Enabled);
+        Assert.True(s.AutoUpdate);
     }
 
     [Fact]
@@ -164,13 +164,13 @@ public class BusyFileTests
         {
             var path = Path.Combine(folder.FullName, "settings.json");
             var store = new SettingsStore(path);
-            store.Save(new() { Enabled = true });
+            store.Save(new() { AutoUpdate = true });
             var reader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             var release = new Thread(() => { Thread.Sleep(60); reader.Dispose(); });
             release.Start();
-            store.Save(new() { Enabled = false });
+            store.Save(new() { AutoUpdate = false });
             release.Join();
-            Assert.False(store.Load().Enabled);
+            Assert.False(store.Load().AutoUpdate);
         }
         finally { folder.Delete(recursive: true); }
     }

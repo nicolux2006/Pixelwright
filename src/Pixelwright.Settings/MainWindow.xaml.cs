@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using Pixelwright.Core;
 using Pixelwright.Core.Ipc;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -29,12 +28,6 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleArea);
         Id = AppWindow.Id;
-        // Lets the test take pictures in both themes without touching the Windows settings.
-        if (InstanceName.DataFolder is not null && Enum.TryParse<ElementTheme>(Environment.GetEnvironmentVariable("PIXELWRIGHT_THEME"), out var theme))
-        {
-            Root.RequestedTheme = theme;
-            AppWindow.TitleBar.PreferredTheme = theme == ElementTheme.Light ? TitleBarTheme.Light : TitleBarTheme.Dark;
-        }
         Activated += (_, e) => { if (e.WindowActivationState != WindowActivationState.Deactivated) Returned?.Invoke(); };
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "app.ico"));
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
@@ -50,6 +43,13 @@ public sealed partial class MainWindow : Window
 
     public void Apply(PipeState state)
     {
+        // Title bar buttons and the Mica background follow separately.
+        (Root.RequestedTheme, AppWindow.TitleBar.PreferredTheme) = state.Settings.Theme switch
+        {
+            "light" => (ElementTheme.Light, TitleBarTheme.Light),
+            "dark" => (ElementTheme.Dark, TitleBarTheme.Dark),
+            _ => (ElementTheme.Default, TitleBarTheme.UseDefaultAppMode),
+        };
         var languageChanged = _german is { } g && g != S.German;
         _german = S.German;
         if (state.ShowSetup)

@@ -9,6 +9,18 @@
             <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xEA8F;" /></c:SettingsCard.HeaderIcon>
             <ToggleSwitch OnContent="{x:Bind l:S.OnLabel}" OffContent="{x:Bind l:S.OffLabel}" x:Name="Notifications" Toggled="OnChanged" />
         </c:SettingsCard>
+        <c:SettingsCard x:Name="AutoUpdateCard" Header="{x:Bind l:S.AutoUpdateShort}">
+            <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE895;" /></c:SettingsCard.HeaderIcon>
+            <ToggleSwitch OnContent="{x:Bind l:S.OnLabel}" OffContent="{x:Bind l:S.OffLabel}" x:Name="AutoUpdate" Toggled="OnChanged" />
+        </c:SettingsCard>
+        <c:SettingsCard Header="{x:Bind l:S.Theme}" Description="{x:Bind l:S.ThemeHint}">
+            <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></c:SettingsCard.HeaderIcon>
+            <ComboBox x:Name="ThemeBox" MinWidth="160" AutomationProperties.Name="{x:Bind l:S.Theme}" SelectionChanged="OnChoice">
+                <ComboBoxItem Content="{x:Bind l:S.LanguageWindows}" />
+                <ComboBoxItem Content="{x:Bind l:S.ThemeLight}" Tag="light" />
+                <ComboBoxItem Content="{x:Bind l:S.ThemeDark}" Tag="dark" />
+            </ComboBox>
+        </c:SettingsCard>
         <c:SettingsCard Header="{x:Bind l:S.Language}">
             <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xF2B7;" /></c:SettingsCard.HeaderIcon>
             <ComboBox x:Name="LanguageBox" MinWidth="160" AutomationProperties.Name="{x:Bind l:S.Language}" SelectionChanged="OnChoice">

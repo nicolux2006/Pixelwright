@@ -32,6 +32,16 @@ static unsafe class Clock
         return PInvoke.CallNtPowerInformation(POWER_INFORMATION_LEVEL.SystemExecutionState, null, 0, &state, sizeof(uint)) == 0 && (state & DisplayRequired) != 0;
     }
 
+    /// <summary>Null without a battery.</summary>
+    public static int? BatteryPercent
+    {
+        get
+        {
+            SYSTEM_POWER_STATUS s;
+            return PInvoke.GetSystemPowerStatus(&s) && s.BatteryLifePercent <= 100 ? s.BatteryLifePercent : null;
+        }
+    }
+
     public static bool OnBattery
     {
         get

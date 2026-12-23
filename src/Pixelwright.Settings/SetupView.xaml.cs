@@ -87,7 +87,7 @@ public sealed partial class SetupView : UserControl, IStateView
                 TaskbarEnabled = TaskbarEnabled.IsOn,
             },
         });
-        AgentLink.Send(new PipeRequest { Command = PipeCommand.SetGeneral, General = new(_state.Settings.Language, _state.Settings.Notifications, AutoUpdate.IsOn) });
+        AgentLink.Send(new PipeRequest { Command = PipeCommand.SetGeneral, General = new(_state.Settings.Language, _state.Settings.Theme, _state.Settings.Notifications, AutoUpdate.IsOn) });
         if (Autostart.IsOn != _state.Autostart) AgentLink.Send(new PipeRequest { Command = PipeCommand.SetAutostart, Flag = Autostart.IsOn });
         AgentLink.Send(PipeCommand.FinishSetup);
     }

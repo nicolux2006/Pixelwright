@@ -16,10 +16,6 @@
             </StackPanel>
         </Grid>
         <Border Height="8" />
-        <c:SettingsCard Header="{x:Bind l:S.MainSwitch}">
-            <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xEA18;" /></c:SettingsCard.HeaderIcon>
-            <ToggleSwitch OnContent="{x:Bind l:S.OnLabel}" OffContent="{x:Bind l:S.OffLabel}" x:Name="Main" Toggled="OnMain" />
-        </c:SettingsCard>
         <c:SettingsCard Header="{x:Bind l:S.BlackNow}" Description="{x:Bind l:S.BlackNowHint}">
             <c:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE708;" /></c:SettingsCard.HeaderIcon>
             <Button Content="{x:Bind l:S.BlackNowButton}" Click="OnBlack" x:Name="BlackButton" AutomationProperties.Name="{x:Bind l:S.BlackNow}" />

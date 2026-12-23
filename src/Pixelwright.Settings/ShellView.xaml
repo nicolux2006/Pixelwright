@@ -13,7 +13,6 @@
         </NavigationView.MenuItems>
         <NavigationView.FooterMenuItems>
             <NavigationViewItem Tag="general" Content="{x:Bind l:S.General}"><NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon></NavigationViewItem>
-            <NavigationViewItem Tag="updates" Content="{x:Bind l:S.Updates}"><NavigationViewItem.Icon><FontIcon Glyph="&#xE895;" /></NavigationViewItem.Icon></NavigationViewItem>
             <NavigationViewItem Tag="info" Content="{x:Bind l:S.Info}"><NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon></NavigationViewItem>
         </NavigationView.FooterMenuItems>
         <ScrollViewer x:Name="Scroller" />
