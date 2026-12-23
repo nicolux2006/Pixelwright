@@ -157,3 +157,8 @@ GetClientRect
 SetBkMode
 SetTextColor
 WM_PAINT
+WTSQueryUserToken
+CreateEnvironmentBlock
+DestroyEnvironmentBlock
+CreateProcessAsUser
+PROCESS_CREATION_FLAGS

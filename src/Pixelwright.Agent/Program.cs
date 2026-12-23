@@ -13,6 +13,8 @@ switch (args)
     case ["--update-machine-run", var target, var version, var folder]: return Updater.ApplyMachine(target, version, folder);
     case ["--replace", var uninstaller]: return Updater.ReplaceUserInstall(uninstaller);
     case ["--quit", "--all-users"]: return RunningAgent.Quit(allUsers: true);
+    case ["--end-sessions", var folder, var list]: return OtherSessions.End(folder, list);
+    case ["--start-sessions", var list]: return OtherSessions.Start(list);
     case ["--quit"]: return RunningAgent.Quit();
     case ["--kill"]: return RunningAgent.Kill();
     case ["--uninstall"]:

@@ -108,7 +108,7 @@ const
   ModePortable = 2;
 var
   ModePage: TInputOptionWizardPage;
-  Restarting: Boolean;
+  Restarting, Ended: Boolean;
 
 function IsPortable: Boolean;
 begin
@@ -216,16 +216,36 @@ begin
   if not Exec(ExpandConstant('{tmp}\Pixelwright.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code) then Code := 1;
   case Code of
     0: Sleep(1000); { The settings window closes itself right after. }
-    2: Result := CustomMessage('OtherUser');
+    2:
+      { A management tool has nobody to ask. The updater looks for other users itself beforehand. }
+      if WizardSilent and MayStart then
+      begin
+        Ended := True;
+        if not Exec(ExpandConstant('{tmp}\Pixelwright.exe'), ExpandConstant('--end-sessions "{app}" "{tmp}\sessions.txt"'), '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
+          Result := CustomMessage('OtherUser');
+      end
+      else Result := CustomMessage('OtherUser');
   else
     Result := CustomMessage('StillRunning');
   end;
+end;
+
+{ Also after a failed installation: then the old version is started again. }
+procedure DeinitializeSetup;
+var
+  Code: Integer;
+begin
+  if Ended then
+    Exec(ExpandConstant('{app}\Pixelwright.exe'), ExpandConstant('--start-sessions "{tmp}\sessions.txt"'), '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Data: String;
 begin
+#ifdef Test
+  exit; { Would delete the settings of the real copy. }
+#endif
   if CurUninstallStep <> usPostUninstall then exit;
   Data := ExpandConstant('{localappdata}\Pixelwright');
   if not DirExists(Data) then exit;

@@ -10,5 +10,6 @@
     <Description>A small Windows tray app that protects OLED displays from burn-in.</Description>
     <Product>Pixelwright</Product>
     <Copyright>Copyright (c) 2026 Nico Pahatz</Copyright>
+    <DefineConstants Condition="'$(UpdateTest)' == 'true'">$(DefineConstants);UPDATE_TEST</DefineConstants>
   </PropertyGroup>
 </Project>

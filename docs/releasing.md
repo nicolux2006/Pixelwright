@@ -17,7 +17,9 @@ Pixelwright installs an update only if `SHA256SUMS` is signed with the private k
 
 ```powershell
 build/Build-Release.ps1 -Arch x64   # installer and ZIP in dist/
-build/Test-Update.ps1 -Build        # updates between two test versions from a local source
+build/Test-Update.ps1 -Build        # makes the test versions
+build/Test-Update.ps1               # portable and only for me, updated from a local source
+build/Test-Update.ps1 -ForAll       # for all users, needs an administrator
 ```
 
 Only builds made for `Test-Update.ps1` accept a local source and another key. `Build-Release.ps1` stops if a release contains that code.
